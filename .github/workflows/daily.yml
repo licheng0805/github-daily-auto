@@ -1,0 +1,38 @@
+name: 每日自动干活
+
+on:
+  schedule:
+    # 22:00 UTC = 北京时间次日 06:00
+    - cron: '0 22 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  daily:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 检出仓库
+        uses: actions/checkout@v4
+
+      - name: 生成日报
+        run: |
+          {
+            echo "# 日报"
+            echo ""
+            echo "生成时间（北京时间）：$(TZ=Asia/Shanghai date '+%Y-%m-%d %H:%M:%S')"
+            echo "生成时间（UTC）：$(date -u '+%Y-%m-%d %H:%M:%S')"
+          } > 日报.md
+
+      - name: 提交并推送
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add 日报.md
+          if git diff --cached --quiet; then
+            echo "没有变更，无需提交"
+          else
+            git commit -m "chore: 更新日报 $(TZ=Asia/Shanghai date '+%Y-%m-%d')"
+            git push
+          fi
